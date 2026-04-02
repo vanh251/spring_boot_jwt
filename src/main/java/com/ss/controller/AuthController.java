@@ -1,6 +1,7 @@
 package com.ss.controller;
 
 import com.ss.model.dto.LoginRequest;
+import com.ss.model.dto.LoginResponse;
 import com.ss.model.dto.RegisterRequest;
 import com.ss.model.entity.User;
 import com.ss.service.AuthService;
@@ -29,7 +30,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request){
-        String response = authService.Login(request);
+        LoginResponse response = authService.login(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

@@ -1,12 +1,14 @@
 package com.ss.service;
 
 import com.ss.model.dto.LoginRequest;
+import com.ss.model.dto.LoginResponse;
 import com.ss.model.dto.RegisterRequest;
 import com.ss.model.entity.User;
 import com.ss.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.ss.security.JwtProvider;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -15,11 +17,14 @@ public class AuthService {
     private UserRepository userRepository;
     private PasswordEncoder passwordEncoder;
     private AuthenticationManager authenticationManager;
+    private JwtProvider jwtProvider;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                      AuthenticationManager authenticationManager, JwtProvider jwtProvider) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
+        this.jwtProvider = jwtProvider;
     }
 
     public User register(RegisterRequest request){
@@ -37,10 +42,16 @@ public class AuthService {
         return userRepository.save(user);
     }
 
-    public String Login(LoginRequest request){
-        authenticationManager.authenticate(
+    public LoginResponse login(LoginRequest request){
+        Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
         );
-        return "Đăng nhập thành công";
+
+        User user = userRepository.findByUsername(request.getUsername())
+                .orElseThrow(() -> new RuntimeException("User không tồn tại"));
+
+        String accessToken = jwtProvider.generateToken(user.getUsername(), user.getRole());
+
+        return new LoginResponse(accessToken, "Bearer", user.getUsername());
     }
 }
